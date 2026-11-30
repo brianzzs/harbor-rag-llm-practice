@@ -15,12 +15,15 @@ from app.db import (
     StagedDocument,
     StagedSection,
     connect,
+    get_embedding_cache_batch,
     get_parse_cache,
     init_db,
     publish_snapshot,
+    put_embedding_cache_batch,
     put_parse_cache,
     record_failed_sync,
 )
+from app.embeddings import embed_passages, get_embedding_model_name, text_sha256
 from app.parsers import PARSER_VERSION, QuarantineError, parse_document
 
 DEFAULT_SOURCE_URL = "http://127.0.0.1:8765"
@@ -110,6 +113,67 @@ def _download_content(
             snapshot,
         )
     return response.content
+
+
+def _attach_chunk_embeddings(conn, staged_docs: list[StagedDocument]) -> list[StagedDocument]:
+    model_id = get_embedding_model_name()
+    unique_chunks: dict[str, str] = {}
+
+    for doc in staged_docs:
+        if doc.lifecycle != "active" or doc.quarantine_reason is not None:
+            continue
+        for sec in doc.sections:
+            for chunk in sec.chunks:
+                cleaned = chunk.strip()
+                if cleaned:
+                    unique_chunks.setdefault(text_sha256(cleaned), cleaned)
+
+    if not unique_chunks:
+        return staged_docs
+
+    cached = get_embedding_cache_batch(conn, list(unique_chunks.keys()), model_id)
+    missing_hashes = [h for h in unique_chunks if h not in cached]
+    if missing_hashes:
+        missing_texts = [unique_chunks[h] for h in missing_hashes]
+        vectors = embed_passages(missing_texts, model_name=model_id)
+        new_entries = dict(zip(missing_hashes, vectors))
+        put_embedding_cache_batch(conn, new_entries, model_id)
+        cached.update(new_entries)
+
+    enriched: list[StagedDocument] = []
+    for doc in staged_docs:
+        if doc.lifecycle != "active" or doc.quarantine_reason is not None or not doc.sections:
+            enriched.append(doc)
+            continue
+        new_sections = [
+            StagedSection(
+                locator=sec.locator,
+                heading=sec.heading,
+                content=sec.content,
+                chunks=sec.chunks,
+                chunk_embeddings=[
+                    cached.get(text_sha256(c.strip())) if c.strip() else None
+                    for c in sec.chunks
+                ],
+            )
+            for sec in doc.sections
+        ]
+        enriched.append(
+            StagedDocument(
+                doc_id=doc.doc_id,
+                version=doc.version,
+                source=doc.source,
+                filename=doc.filename,
+                media_type=doc.media_type,
+                lifecycle=doc.lifecycle,
+                allowed_roles=doc.allowed_roles,
+                content_path=doc.content_path,
+                sha256=doc.sha256,
+                sections=new_sections,
+                quarantine_reason=doc.quarantine_reason,
+            )
+        )
+    return enriched
 
 
 def run_sync(
@@ -220,6 +284,7 @@ def run_sync(
                     )
                 )
 
+        staged_docs = _attach_chunk_embeddings(conn, staged_docs)
         published = publish_snapshot(conn, snapshot, staged_docs, parsed_count)
         return {
             "snapshot": published["snapshot"],

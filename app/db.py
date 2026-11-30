@@ -22,6 +22,14 @@ CREATE TABLE IF NOT EXISTS parse_cache (
     PRIMARY KEY (sha256, media_type, parser_version)
 );
 
+CREATE TABLE IF NOT EXISTS embedding_cache (
+    text_sha256 TEXT NOT NULL,
+    model_id TEXT NOT NULL,
+    vector BLOB NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (text_sha256, model_id)
+);
+
 CREATE TABLE IF NOT EXISTS sync_runs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     snapshot TEXT NOT NULL,
@@ -82,7 +90,8 @@ CREATE TABLE IF NOT EXISTS chunks (
     doc_row_id INTEGER NOT NULL REFERENCES published_docs(id) ON DELETE CASCADE,
     parent_id INTEGER NOT NULL REFERENCES parents(id) ON DELETE CASCADE,
     chunk_index INTEGER NOT NULL,
-    text TEXT NOT NULL
+    text TEXT NOT NULL,
+    embedding BLOB
 );
 
 CREATE INDEX IF NOT EXISTS idx_chunks_pub_doc
@@ -141,6 +150,7 @@ class StagedSection:
     heading: str
     content: str
     chunks: list[str]
+    chunk_embeddings: list[bytes | None] | None = None
 
 
 @dataclass(frozen=True)
@@ -180,6 +190,52 @@ def connect(db_path: str | Path | None = None) -> sqlite3.Connection:
 
 def init_db(conn: sqlite3.Connection) -> None:
     conn.executescript(SCHEMA_SQL)
+    columns = {
+        str(row["name"])
+        for row in conn.execute("PRAGMA table_info(chunks);").fetchall()
+    }
+    if "embedding" not in columns:
+        conn.execute("ALTER TABLE chunks ADD COLUMN embedding BLOB;")
+
+
+def get_embedding_cache_batch(
+    conn: sqlite3.Connection,
+    text_hashes: list[str],
+    model_id: str,
+) -> dict[str, bytes]:
+    unique_hashes = sorted(set(text_hashes))
+    if not unique_hashes:
+        return {}
+    placeholders = ", ".join("?" for _ in unique_hashes)
+    rows = conn.execute(
+        f"""
+        SELECT text_sha256, vector
+        FROM embedding_cache
+        WHERE model_id = ? AND text_sha256 IN ({placeholders})
+        """,
+        [model_id, *unique_hashes],
+    ).fetchall()
+    return {str(row["text_sha256"]): bytes(row["vector"]) for row in rows}
+
+
+def put_embedding_cache_batch(
+    conn: sqlite3.Connection,
+    entries: dict[str, bytes],
+    model_id: str,
+) -> None:
+    if not entries:
+        return
+    now = _utc_now()
+    conn.executemany(
+        """
+        INSERT INTO embedding_cache (text_sha256, model_id, vector, created_at)
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT(text_sha256, model_id) DO UPDATE SET
+            vector = excluded.vector,
+            created_at = excluded.created_at
+        """,
+        [(text_hash, model_id, vec_bytes, now) for text_hash, vec_bytes in entries.items()],
+    )
 
 
 def get_parse_cache(
@@ -360,12 +416,15 @@ def publish_snapshot(
                     cleaned = chunk_text.strip()
                     if not cleaned:
                         continue
+                    emb_blob = None
+                    if section.chunk_embeddings is not None and chunk_index < len(section.chunk_embeddings):
+                        emb_blob = section.chunk_embeddings[chunk_index]
                     conn.execute(
                         """
-                        INSERT INTO chunks (publication_id, doc_row_id, parent_id, chunk_index, text)
-                        VALUES (?, ?, ?, ?, ?)
+                        INSERT INTO chunks (publication_id, doc_row_id, parent_id, chunk_index, text, embedding)
+                        VALUES (?, ?, ?, ?, ?, ?)
                         """,
-                        (pub_id, doc_row_id, parent_id, chunk_index, cleaned),
+                        (pub_id, doc_row_id, parent_id, chunk_index, cleaned, emb_blob),
                     )
                     indexed_chunks += 1
 
