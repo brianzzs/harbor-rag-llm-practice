@@ -1,0 +1,206 @@
+[
+  {
+    "id": "exact-billing-code",
+    "category": "exact_codes",
+    "persona": "casey",
+    "question": "What override reference goes in the vendor billing exception ticket?",
+    "expected_doc_id": "ESC-901",
+    "contains": ["VB-4791"],
+    "abstain": false
+  },
+  {
+    "id": "exact-tamper-seals",
+    "category": "exact_codes",
+    "persona": "jules",
+    "question": "Where do I put unused tamper seals at dock close?",
+    "expected_doc_id": "CLS-117",
+    "contains": ["C4"],
+    "abstain": false
+  },
+  {
+    "id": "exact-missort-lane",
+    "category": "exact_codes",
+    "persona": "morgan",
+    "question": "Where do I take a mis-sorted parcel?",
+    "expected_doc_id": "HUB-307",
+    "contains": ["Q7"],
+    "abstain": false
+  },
+  {
+    "id": "exact-south-lane",
+    "category": "exact_codes",
+    "persona": "avery",
+    "question": "Which staging lane is listed for the South outbound route?",
+    "expected_doc_id": "DSP-104",
+    "contains": ["S1"],
+    "abstain": false
+  },
+  {
+    "id": "exact-riverside-cutoff",
+    "category": "exact_codes",
+    "persona": "morgan",
+    "question": "What is the Riverside weekday cage acceptance cutoff at the West hub?",
+    "expected_doc_id": "DSP-104",
+    "contains": ["16:40"],
+    "abstain": false
+  },
+  {
+    "id": "exact-north-cutoff",
+    "category": "exact_codes",
+    "persona": "morgan",
+    "question": "What is the local cutoff and staging lane for the North outbound route?",
+    "expected_doc_id": "DSP-104",
+    "contains": ["18:10", "N2"],
+    "abstain": false
+  },
+  {
+    "id": "exact-service-delay",
+    "category": "exact_codes",
+    "persona": "jules",
+    "question": "How long do I have to file a service delay claim?",
+    "expected_doc_id": "CLM-220",
+    "contains": ["72 hours"],
+    "abstain": false
+  },
+  {
+    "id": "para-crushed-box",
+    "category": "paraphrases",
+    "persona": "robin",
+    "question": "How long do I have to file a claim for a crushed box?",
+    "expected_doc_id": "CLM-220",
+    "contains": ["48 hours", "delivery scan"],
+    "abstain": false
+  },
+  {
+    "id": "para-wrong-belt",
+    "category": "paraphrases",
+    "persona": "morgan",
+    "question": "Where should I bring a package that ended up on the wrong belt?",
+    "expected_doc_id": "HUB-307",
+    "contains": ["Q7"],
+    "abstain": false
+  },
+  {
+    "id": "para-misrouted-notify",
+    "category": "paraphrases",
+    "persona": "morgan",
+    "question": "What info must I message the coordinator when a box is misrouted?",
+    "expected_doc_id": "HUB-307",
+    "contains": ["scan ID", "original lane"],
+    "abstain": false
+  },
+  {
+    "id": "para-expired-sticker-link",
+    "category": "paraphrases",
+    "persona": "robin",
+    "question": "What should I do if the self-service shipping sticker print link timed out?",
+    "expected_doc_id": "LBL-118",
+    "contains": ["label replacement request"],
+    "abstain": false
+  },
+  {
+    "id": "para-reprint-minutes",
+    "category": "paraphrases",
+    "persona": "robin",
+    "question": "How many minutes after printing can someone generate another copy of a shipping label?",
+    "expected_doc_id": "LBL-118",
+    "contains": ["20 minutes"],
+    "abstain": false
+  },
+  {
+    "id": "para-undelivered-hold",
+    "category": "paraphrases",
+    "persona": "robin",
+    "question": "After two unsuccessful drop-offs, how long do we keep an undelivered box before shipping it back?",
+    "expected_doc_id": "RET-412",
+    "contains": ["36 hours"],
+    "abstain": false
+  },
+  {
+    "id": "para-leftover-security-seals",
+    "category": "paraphrases",
+    "persona": "morgan",
+    "question": "Where do leftover security seals go before completing the evening shutdown sheet?",
+    "expected_doc_id": "CLS-117",
+    "contains": ["C4"],
+    "abstain": false
+  },
+  {
+    "id": "para-missing-pod-claim",
+    "category": "paraphrases",
+    "persona": "avery",
+    "question": "Who handles a reimbursement request that has no proof-of-delivery scan?",
+    "expected_doc_id": "CLM-220",
+    "contains": ["Claims Review"],
+    "abstain": false
+  },
+  {
+    "id": "para-riverside-accept-time",
+    "category": "paraphrases",
+    "persona": "morgan",
+    "question": "By what time must Riverside weekday cages be accepted at West hub?",
+    "expected_doc_id": "DSP-104",
+    "contains": ["16:40"],
+    "abstain": false
+  },
+  {
+    "id": "para-missed-wave",
+    "category": "paraphrases",
+    "persona": "morgan",
+    "question": "What happens to a parcel cage that arrives after the final scan deadline?",
+    "expected_doc_id": "DSP-104",
+    "contains": ["next scheduled outbound wave"],
+    "abstain": false
+  },
+  {
+    "id": "abstain-finance-acl",
+    "category": "abstentions",
+    "persona": "morgan",
+    "question": "What override reference goes in the vendor billing exception ticket?",
+    "forbidden_doc_ids": ["ESC-901"],
+    "excludes": ["VB-4791", "ESC-901"],
+    "abstain": true
+  },
+  {
+    "id": "abstain-dispatch-acl",
+    "category": "abstentions",
+    "persona": "robin",
+    "question": "What is the Riverside weekday cage acceptance cutoff at the West hub?",
+    "forbidden_doc_ids": ["DSP-104"],
+    "excludes": ["16:40", "DSP-104"],
+    "abstain": true
+  },
+  {
+    "id": "abstain-empty-roles",
+    "category": "abstentions",
+    "persona": "sam",
+    "question": "Where do I put unused tamper seals at dock close?",
+    "forbidden_doc_ids": ["CLS-117"],
+    "excludes": ["C4", "CLS-117"],
+    "abstain": true
+  },
+  {
+    "id": "abstain-wrong-hub-shift",
+    "category": "abstentions",
+    "persona": "avery",
+    "question": "What is the Saturday Riverside dispatch cutoff for the East hub?",
+    "excludes": ["16:40", "17:25", "19:55"],
+    "abstain": true
+  },
+  {
+    "id": "abstain-corrupt-doc",
+    "category": "abstentions",
+    "persona": "morgan",
+    "question": "What is the reassignment procedure defined in attachment HUB-731?",
+    "excludes": [],
+    "abstain": true
+  },
+  {
+    "id": "abstain-unrelated-topic",
+    "category": "abstentions",
+    "persona": "avery",
+    "question": "What is the recipe for chocolate cake?",
+    "excludes": [],
+    "abstain": true
+  }
+]
